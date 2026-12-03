@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import inspect
 import re
 import nixops.util
 from threading import Event
@@ -52,9 +53,14 @@ class ResourceDefinition:
         return cls.get_type()
 
     def __init__(self, name: str, config: ResourceEval):
-        config_type: Union[Type, str] = self.__annotations__.get(
-            "config", ResourceOptions
-        )
+        # Python 3.14 (PEP 649) no longer exposes annotations on instances,
+        # so look up "config" on the nearest class in the MRO.
+        config_type: Union[Type, str] = ResourceOptions
+        for base in self.__class__.__mro__:
+            annotations = inspect.get_annotations(base)
+            if "config" in annotations:
+                config_type = annotations["config"]
+                break
 
         if isinstance(config_type, str):
             if config_type == "ResourceOptions":
