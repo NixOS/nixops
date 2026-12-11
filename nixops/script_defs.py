@@ -23,14 +23,13 @@ import logging.handlers
 import json
 from tempfile import TemporaryDirectory
 import shlex
-from typing import Tuple, List, Optional, Union, Generator, Type, Set, Sequence
+from typing import Tuple, List, Optional, Union, Generator, Type, Sequence
 import nixops.ansi
 
 from nixops.plugins.manager import PluginManager
 
 from nixops.plugins import get_plugin_manager
 from nixops.evaluation import eval_network, NetworkEval, NixEvalError, NetworkFile
-from nixops.backends import MachineDefinition
 
 
 PluginManager.load()
@@ -206,24 +205,15 @@ def op_list_deployments(args: Namespace) -> None:
             ]
         )
         for depl in sort_deployments(sf.get_all_deployments()):
-            set_common_depl(depl, args)
-            depl.evaluate()
-
-            types: Set[str] = set()
-            n_machines: int = 0
-
-            for defn in (depl.definitions or {}).values():
-                if not isinstance(defn, MachineDefinition):
-                    continue
-                n_machines += 1
-                types.add(defn.get_type())
+            machines = depl.machines
+            types = sorted({machine.get_type() for machine in machines.values()})
 
             tbl.add_row(
                 [
                     depl.uuid,
                     depl.name or "(none)",
                     depl.description,
-                    n_machines,
+                    len(machines),
                     ", ".join(types),
                 ]
             )
