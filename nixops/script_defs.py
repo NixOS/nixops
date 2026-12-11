@@ -961,6 +961,7 @@ def op_ssh(args: Namespace) -> None:
 
 
 def op_ssh_for_each(args: Namespace) -> None:
+    results: List[int] = []
     with one_or_all(args, False, "nixops ssh-for-each") as depls:
         for depl in depls:
 
@@ -974,7 +975,7 @@ def op_ssh_for_each(args: Namespace) -> None:
                     args.args, allow_ssh_args=True, check=False, user=m.ssh_user
                 )
 
-            results: List[int] = [
+            results.extend(
                 result
                 for result in nixops.parallel.run_tasks(
                     nr_workers=len(depl.machines) if args.parallel else 1,
@@ -982,9 +983,9 @@ def op_ssh_for_each(args: Namespace) -> None:
                     worker_fun=worker,
                 )
                 if result is not None
-            ]
+            )
 
-    sys.exit(max([r for r in results if r is not None]) if results != [] else 0)
+    sys.exit(max(results, default=0))
 
 
 def scp_loc(user: str, ssh_name: str, remote: str, loc: str) -> str:
